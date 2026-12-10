@@ -1,13 +1,10 @@
 // طبقة الرسم الشفافة. نفس الملف يشتغل عند الطرفين:
 //  host   : يستقبل الرسم ويعرضه على كامل الشاشة (ما يلمس الماوس أبداً)
-//  drawer : يرسم فوق إطار البث ويرسل الإحداثيات كنسب من 0 إلى 1
-const params = new URLSearchParams(location.search);
-const ROLE = params.get('role');
-const DISPLAY = params.get('display');
-const REGION_KEY = 'region-' + DISPLAY;
+//  drawer : يرسم بالماوس فوق البث المفتوح بملء الشاشة، ويرسل الإحداثيات كنسب من 0 إلى 1
+const ROLE = new URLSearchParams(location.search).get('role');
 
-const HOLD_MS = 5000;   // كم يبقى الرسم ظاهر عند صاحب الشاشة
-const FADE_MS = 1000;   // مدة التلاشي
+const HOLD_MS = 5000;      // كم يبقى الرسم ظاهر عند صاحب الشاشة
+const FADE_MS = 1000;      // مدة التلاشي
 const PING_MS = 2200;
 const LOCAL_HOLD_MS = 350; // عند الرسام: يختفي رسمه المحلي بسرعة لأن النسخة الحقيقية تطلع في البث
 
@@ -27,20 +24,20 @@ resize();
 const strokes = new Map(); // id -> { tool, c, pts:[[x,y]], done, end, start }
 
 // ---------- الإحداثيات ----------
-let region = loadRegion(); // {x,y,w,h} بالبكسل داخل النافذة (للرسام فقط)
+// نسبة عرض شاشة صديقك إلى ارتفاعها (توصل أول ما تتصل). البث بملء الشاشة يتوسط
+// شاشتك بنفس النسبة، فنحسب مكان الصورة بالضبط ونتجاهل الحواف السوداء.
+let hostAspect = null;
 
-function loadRegion() {
-  try {
-    const r = JSON.parse(localStorage.getItem(REGION_KEY));
-    if (r && r.w > 20 && r.h > 20) return r;
-  } catch { /* لا شي محفوظ */ }
-  return null;
-}
-
-// مساحة العرض اللي تتحول لها النسب 0..1
 function space() {
-  if (ROLE === 'host') return { x: 0, y: 0, w: W, h: H };
-  return region || { x: 0, y: 0, w: W, h: H };
+  if (ROLE === 'host' || !hostAspect) return { x: 0, y: 0, w: W, h: H };
+  const mine = W / H;
+  if (Math.abs(mine - hostAspect) < 0.01) return { x: 0, y: 0, w: W, h: H };
+  if (hostAspect > mine) {            // حواف سوداء فوق وتحت
+    const h = W / hostAspect;
+    return { x: 0, y: (H - h) / 2, w: W, h };
+  }
+  const w = H * hostAspect;           // حواف سوداء يمين ويسار
+  return { x: (W - w) / 2, y: 0, w, h: H };
 }
 const toPx = (p, s) => [s.x + p[0] * s.w, s.y + p[1] * s.h];
 
@@ -116,7 +113,7 @@ function frame() {
   const hold = ROLE === 'host' ? HOLD_MS : LOCAL_HOLD_MS;
   const fade = ROLE === 'host' ? FADE_MS : 250;
 
-  if (ROLE === 'drawer') drawRegionUi();
+  if (ROLE === 'drawer' && mode === 'draw') drawAreaHint(sp);
 
   for (const [id, s] of strokes) {
     let alpha = 1;
@@ -142,6 +139,10 @@ const TOOLS = ['pen', 'arrow', 'circle', 'ping'];
 function apply(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'clear') { strokes.clear(); return; }
+  if (m.t === 'hello') {
+    if (m.w > 0 && m.h > 0) hostAspect = m.w / m.h;
+    return;
+  }
   const x = num(m.x), y = num(m.y);
   if (m.t === 'b') {
     if (x === null || y === null || !TOOLS.includes(m.tool) || !COLOR_RE.test(m.c)) return;
@@ -159,67 +160,47 @@ function apply(m) {
 }
 
 window.api.on('msg', apply);
+window.addEventListener('error', (e) => window.api.log('error', 'خطأ في طبقة الرسم: ' + e.message));
 
 // ---------- الرسام ----------
 let mode = 'idle';
 let tool = 'pen';
 let color = '#ff3b3b';
 let cur = null;      // الخط اللي ترسمه الحين
-let sel = null;      // مستطيل التحديد
 let seq = 0;
 
 function send(m) {
-  apply(m);                    // اعرضه محلياً
+  apply(m);                      // اعرضه محلياً
   window.api.send('to-peer', m); // وأرسله لصديقك
 }
 
-function drawRegionUi() {
-  if (mode === 'select') {
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.fillRect(0, 0, W, H);
-    if (sel) {
-      const r = normRect(sel);
-      ctx.clearRect(r.x, r.y, r.w, r.h);
-      ctx.strokeStyle = '#5b8cff';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 6]);
-      ctx.strokeRect(r.x, r.y, r.w, r.h);
-      ctx.setLineDash([]);
-    }
-  } else if (mode === 'draw' && region) {
-    ctx.strokeStyle = 'rgba(91,140,255,.8)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([10, 8]);
-    ctx.strokeRect(region.x, region.y, region.w, region.h);
-    ctx.setLineDash([]);
-  }
-}
-
-function normRect(r) {
-  return { x: Math.min(r.x0, r.x1), y: Math.min(r.y0, r.y1), w: Math.abs(r.x1 - r.x0), h: Math.abs(r.y1 - r.y0) };
+// إطار خفيف يوضح مكان صورة البث لما تكون فيه حواف سوداء
+function drawAreaHint(sp) {
+  if (sp.w === W && sp.h === H) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(91,140,255,.6)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 8]);
+  ctx.strokeRect(sp.x + 1, sp.y + 1, sp.w - 2, sp.h - 2);
+  ctx.restore();
 }
 
 function toNorm(ex, ey) {
-  const r = region;
+  const r = space();
   return {
     x: Math.round(Math.min(1, Math.max(0, (ex - r.x) / r.w)) * 10000) / 10000,
     y: Math.round(Math.min(1, Math.max(0, (ey - r.y) / r.h)) * 10000) / 10000,
   };
 }
-const inRegion = (ex, ey) => region && ex >= region.x && ex <= region.x + region.w && ey >= region.y && ey <= region.y + region.h;
-
-function setMode(m) {
-  mode = m;
-  if (mode === 'draw' && !region) mode = 'select';
-  document.body.className = mode;
-  sel = null;
-  if (cur) { send({ t: 'e', id: cur.id }); cur = null; }
-  placeBar();
+function inArea(ex, ey) {
+  const r = space();
+  return ex >= r.x && ex <= r.x + r.w && ey >= r.y && ey <= r.y + r.h;
 }
 
-function placeBar() {
-  const bar = document.getElementById('bar');
-  bar.classList.toggle('bottom', !!region && region.y < 70);
+function setMode(m) {
+  if (cur) { send({ t: 'e', id: cur.id }); cur = null; }
+  mode = m === 'draw' ? 'draw' : 'idle';
+  document.body.className = mode;
 }
 
 function setTool(t) {
@@ -235,63 +216,48 @@ if (ROLE === 'drawer') {
   window.api.on('mode', setMode);
 
   cv.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
-    if (mode === 'select') {
-      sel = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
-    } else if (mode === 'draw' && inRegion(e.clientX, e.clientY)) {
-      const p = toNorm(e.clientX, e.clientY);
-      const id = Date.now().toString(36) + '-' + (seq++);
-      cur = { id, lx: e.clientX, ly: e.clientY };
-      send({ t: 'b', id, tool, c: color, x: p.x, y: p.y });
-      if (tool === 'ping') cur = null;
-    }
+    if (e.button !== 0 || mode !== 'draw' || !inArea(e.clientX, e.clientY)) return;
+    const p = toNorm(e.clientX, e.clientY);
+    const id = Date.now().toString(36) + '-' + (seq++);
+    cur = { id, lx: e.clientX, ly: e.clientY };
+    send({ t: 'b', id, tool, c: color, x: p.x, y: p.y });
+    if (tool === 'ping') cur = null;
   });
 
   window.addEventListener('mousemove', (e) => {
-    if (mode === 'select' && sel) {
-      sel.x1 = e.clientX; sel.y1 = e.clientY;
-    } else if (mode === 'draw' && cur) {
-      if (Math.hypot(e.clientX - cur.lx, e.clientY - cur.ly) < 2) return;
-      cur.lx = e.clientX; cur.ly = e.clientY;
-      const p = toNorm(e.clientX, e.clientY);
-      send({ t: 'p', id: cur.id, x: p.x, y: p.y });
-    }
+    if (mode !== 'draw' || !cur) return;
+    if (Math.hypot(e.clientX - cur.lx, e.clientY - cur.ly) < 2) return;
+    cur.lx = e.clientX; cur.ly = e.clientY;
+    const p = toNorm(e.clientX, e.clientY);
+    send({ t: 'p', id: cur.id, x: p.x, y: p.y });
   });
 
   window.addEventListener('mouseup', () => {
-    if (mode === 'select' && sel) {
-      const r = normRect(sel);
-      sel = null;
-      if (r.w > 40 && r.h > 40) {
-        region = r;
-        localStorage.setItem(REGION_KEY, JSON.stringify(r));
-        window.api.send('set-mode', 'draw');
-      }
-    } else if (cur) {
-      send({ t: 'e', id: cur.id });
-      cur = null;
-    }
+    if (cur) { send({ t: 'e', id: cur.id }); cur = null; }
+  });
+
+  // كليك يمين = إيقاف الرسم ورجوع الماوس لديسكورد
+  window.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    window.api.send('set-mode', 'idle');
   });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') window.api.send('set-mode', 'idle');
     if (mode !== 'draw') return;
-    const k = e.key.toLowerCase();
-    if (k === '1') setTool('pen');
-    else if (k === '2') setTool('arrow');
-    else if (k === '3') setTool('circle');
-    else if (k === '4') setTool('ping');
-    else if (k === 'c' || e.code === 'KeyC') window.api.send('clear');
+    if (e.key === '1') setTool('pen');
+    else if (e.key === '2') setTool('arrow');
+    else if (e.key === '3') setTool('circle');
+    else if (e.key === '4') setTool('ping');
+    else if (e.code === 'KeyC') window.api.send('clear');
   });
 
   document.querySelectorAll('#bar [data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
   document.querySelectorAll('#bar [data-color]').forEach((b) => b.addEventListener('click', () => setColor(b.dataset.color)));
   document.getElementById('bClear').onclick = () => window.api.send('clear');
-  document.getElementById('bRegion').onclick = () => window.api.send('set-mode', 'select');
   document.getElementById('bStop').onclick = () => window.api.send('set-mode', 'idle');
 } else {
   document.getElementById('bar').remove();
-  document.getElementById('hint').remove();
 }
 
 requestAnimationFrame(frame);

@@ -1,12 +1,13 @@
 {
   "name": "smsm-share",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "SMSM Share - ارسم على شاشة صديقك وهو يشاركها في ديسكورد",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test": "node test/run.js",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win",
+    "test:relay": "node test/relay.test.js"
   },
   "keywords": [],
   "author": "SMSM",
@@ -28,16 +29,29 @@
       "preload.js",
       "control.html",
       "control.js",
+      "relay.js",
       "overlay.html",
       "overlay.js",
       "node_modules/peerjs/dist/peerjs.min.js"
     ],
     "win": {
-      "target": "portable"
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "portable": {
       "artifactName": "SMSM-Share.exe"
     },
-    "copyright": "Copyright (c) 2026 SMSM"
+    "copyright": "Copyright (c) 2026 SMSM",
+    "nsis": {
+      "artifactName": "SMSM-Share-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SMSM Share"
+    }
   }
 }

@@ -31,6 +31,13 @@
   kbd { background:#12131a; border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-family:Consolas,monospace; font-size:12px; direction:ltr; display:inline-block; }
   footer { margin-top:14px; text-align:center; font-size:11.5px; color:#6f7586; }
   footer a { color:#8fa8ff; text-decoration:none; }
+  .logs summary { cursor:pointer; font-size:14px; color:var(--muted); }
+  .logs summary span { font-size:12px; }
+  #logList { margin-top:10px; height:170px; overflow-y:auto; background:#12131a; border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:12px; line-height:1.6; user-select:text; }
+  #logList div { border-bottom:1px solid #1c1e26; padding:2px 0; }
+  #logList time { color:#6f7586; font-family:Consolas,monospace; margin-left:6px; direction:ltr; display:inline-block; }
+  #logList .warn { color:#f5b942; } #logList .error { color:var(--err); }
+  .row { display:flex; gap:8px; } .row .btn { font-size:13px; padding:9px; }
   .back { background:none; border:0; color:var(--muted); cursor:pointer; font:inherit; padding:0; margin-bottom:14px; }
 </style>
 </head>
@@ -75,19 +82,29 @@
     <label>الشاشة اللي فيها بث ديسكورد</label>
     <select id="drawDisplay"></select>
     <button class="btn" id="startDraw">ابدأ الرسم</button>
-    <button class="btn sec" id="pickRegion">حدّد إطار البث من جديد</button>
     <button class="btn sec" id="drawClear">مسح الرسم عند صديقك</button>
   </div>
   <p class="note">
-    أول مرة: اسحب مستطيل على <b>صورة البث نفسها</b> في ديسكورد (بدون الحواف السوداء)، وعشان يطلع الرسم في مكانه بالضبط لازم إطار البث ما يتحرك بعدها.<br>
-    <kbd>Ctrl+Shift+D</kbd> تشغيل أو إيقاف الرسم &nbsp; <kbd>Esc</kbd> إيقاف<br>
+    افتح بث صديقك في ديسكورد <b>بملء الشاشة</b>، واضغط «ابدأ الرسم»، واختر الأداة وارسم بالماوس. البرنامج يحسب مكان صورة البث بنفسه.<br>
+    <kbd>Ctrl+Shift+D</kbd> تشغيل أو إيقاف الرسم &nbsp; <kbd>Esc</kbd> أو كليك يمين: إيقاف<br>
     داخل الرسم: <kbd>1</kbd> قلم &nbsp; <kbd>2</kbd> سهم &nbsp; <kbd>3</kbd> دائرة &nbsp; <kbd>4</kbd> تأشير &nbsp; <kbd>C</kbd> مسح
   </p>
 </section>
 
-<footer>© 2026 SMSM · مفتوح المصدر برخصة MIT</footer>
+<!-- السجل: يظهر للدورين -->
+<details class="card logs" id="logCard">
+  <summary>السجل <span id="logCount"></span></summary>
+  <div id="logList" dir="rtl"></div>
+  <div class="row">
+    <button class="btn sec" id="logCopy">نسخ السجل</button>
+    <button class="btn sec" id="logOpen">فتح مجلد السجلات</button>
+  </div>
+</details>
+
+<footer>SMSM Share <span id="ver"></span> · © 2026 SMSM · مفتوح المصدر برخصة MIT</footer>
 
 <script src="node_modules/peerjs/dist/peerjs.min.js"></script>
+<script src="relay.js"></script>
 <script src="control.js"></script>
 </body>
 </html>
