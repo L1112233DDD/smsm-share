@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { overlayWindowOptions } = require('./overlay-options');
 
 let control = null;
 let overlay = null;
@@ -77,19 +78,8 @@ function targetDisplay() {
 
 function createOverlay() {
   const d = targetDisplay();
-  overlay = new BrowserWindow({
-    ...d.bounds,
-    transparent: true,
-    frame: false,
-    resizable: false,
-    movable: false,
-    skipTaskbar: true,
-    hasShadow: false,
-    fullscreenable: false,
-    alwaysOnTop: true,
-    focusable: role === 'drawer', // طبقة المستقبل ما تاخذ التركيز أبداً
-    webPreferences: prefs,
-  });
+  // طبقة المستقبل ما تاخذ التركيز أبداً
+  overlay = new BrowserWindow(overlayWindowOptions(d.bounds, { focusable: role === 'drawer', preload: prefs.preload }));
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.setIgnoreMouseEvents(true);
   overlay.setVisibleOnAllWorkspaces(true);

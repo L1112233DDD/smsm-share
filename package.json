@@ -1,13 +1,14 @@
 {
   "name": "smsm-share",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "SMSM Share - ارسم على شاشة صديقك وهو يشاركها في ديسكورد",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/run.js",
+    "test": "node test/run.js && electron test/occlusion.test.js --user-data-dir=test/.profile-occlusion",
     "dist": "electron-builder --win",
-    "test:relay": "node test/relay.test.js"
+    "test:relay": "node test/relay.test.js",
+    "test:occlusion": "electron test/occlusion.test.js --user-data-dir=test/.profile-occlusion"
   },
   "keywords": [],
   "author": "SMSM",
@@ -26,6 +27,7 @@
     "files": [
       "package.json",
       "main.js",
+      "overlay-options.js",
       "preload.js",
       "control.html",
       "control.js",
