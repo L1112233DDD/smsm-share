@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.log
+test/.profile-*/
+test/host-overlay.png
+test/drawer-control.png

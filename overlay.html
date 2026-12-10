@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:transparent; font-family:"Segoe UI", Tahoma, sans-serif; user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  body.select { cursor:crosshair; }
+  body.draw canvas { cursor:crosshair; }
+  #hint { position:fixed; top:40%; left:50%; transform:translate(-50%,-50%); background:rgba(15,16,22,.92); color:#fff; padding:16px 22px; border-radius:12px; font-size:18px; text-align:center; line-height:1.7; display:none; pointer-events:none; }
+  body.select #hint { display:block; }
+  #bar { position:fixed; left:50%; transform:translateX(-50%); top:14px; display:none; gap:6px; align-items:center; background:rgba(15,16,22,.94); border:1px solid #333744; padding:7px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.4); }
+  #bar.bottom { top:auto; bottom:14px; }
+  body.draw #bar { display:flex; }
+  #bar button { background:#262934; color:#eceef4; border:1px solid transparent; border-radius:8px; padding:7px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  #bar button.on { border-color:#5b8cff; background:#2b3554; }
+  #bar .sep { width:1px; height:24px; background:#3a3e4b; margin:0 2px; }
+  #bar .sw { width:22px; height:22px; padding:0; border-radius:50%; border:2px solid transparent; }
+  #bar .sw.on { border-color:#fff; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hint">اسحب مستطيل على <b>صورة البث</b> في ديسكورد<br><span style="font-size:14px;opacity:.75">Esc للإلغاء</span></div>
+<div id="bar">
+  <button data-tool="pen" class="on">✏️ قلم <small>1</small></button>
+  <button data-tool="arrow">➡️ سهم <small>2</small></button>
+  <button data-tool="circle">⭕ دائرة <small>3</small></button>
+  <button data-tool="ping">📍 تأشير <small>4</small></button>
+  <span class="sep"></span>
+  <button class="sw on" data-color="#ff3b3b" style="background:#ff3b3b"></button>
+  <button class="sw" data-color="#ffd400" style="background:#ffd400"></button>
+  <button class="sw" data-color="#22e07a" style="background:#22e07a"></button>
+  <button class="sw" data-color="#29b6ff" style="background:#29b6ff"></button>
+  <span class="sep"></span>
+  <button id="bClear">🧹 مسح <small>C</small></button>
+  <button id="bRegion">🔲 الإطار</button>
+  <button id="bStop">✖ إيقاف <small>Esc</small></button>
+</div>
+<script src="overlay.js"></script>
+</body>
+</html>

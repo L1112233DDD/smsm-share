@@ -1,0 +1,43 @@
+{
+  "name": "smsm-share",
+  "version": "1.0.0",
+  "description": "SMSM Share - ارسم على شاشة صديقك وهو يشاركها في ديسكورد",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "dist": "electron-builder --win portable"
+  },
+  "keywords": [],
+  "author": "SMSM",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.smsm.share",
+    "productName": "SMSM Share",
+    "files": [
+      "package.json",
+      "main.js",
+      "preload.js",
+      "control.html",
+      "control.js",
+      "overlay.html",
+      "overlay.js",
+      "node_modules/peerjs/dist/peerjs.min.js"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "SMSM-Share.exe"
+    },
+    "copyright": "Copyright (c) 2026 SMSM"
+  }
+}

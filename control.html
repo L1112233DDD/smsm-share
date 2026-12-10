@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: wss: ws:">
+<title>SMSM Share</title>
+<style>
+  :root { --bg:#16171d; --card:#20222b; --line:#2f323d; --text:#eceef4; --muted:#9aa0b0; --accent:#5b8cff; --ok:#3ecf8e; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--text); padding:22px; user-select:none; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; font-size:13px; line-height:1.6; }
+  .hidden { display:none !important; }
+  .role { display:block; width:100%; text-align:right; background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:16px; margin-bottom:12px; cursor:pointer; font:inherit; }
+  .role:hover { border-color:var(--accent); }
+  .role b { display:block; font-size:16px; margin-bottom:4px; }
+  .role span { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .code { font-size:40px; letter-spacing:8px; font-weight:700; text-align:center; direction:ltr; margin:6px 0; font-family: Consolas, monospace; }
+  .status { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot.ok { background:var(--ok); } .dot.err { background:var(--err); } .dot.wait { background:#f5b942; }
+  input, select { width:100%; background:#12131a; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:10px; font:inherit; }
+  input.code-in { font-size:26px; letter-spacing:6px; text-align:center; direction:ltr; font-family: Consolas, monospace; }
+  button.btn { width:100%; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:11px; font:inherit; font-weight:600; cursor:pointer; margin-top:10px; }
+  button.btn.sec { background:#2c2f3a; }
+  button.btn:disabled { opacity:.5; cursor:default; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:6px; }
+  .note { font-size:12.5px; color:var(--muted); line-height:1.7; }
+  .note b { color:var(--text); }
+  kbd { background:#12131a; border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-family:Consolas,monospace; font-size:12px; direction:ltr; display:inline-block; }
+  footer { margin-top:14px; text-align:center; font-size:11.5px; color:#6f7586; }
+  footer a { color:#8fa8ff; text-decoration:none; }
+  .back { background:none; border:0; color:var(--muted); cursor:pointer; font:inherit; padding:0; margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<!-- اختيار الدور -->
+<section id="pick">
+  <h1>SMSM Share</h1>
+  <p class="sub">ترسم على شاشة صديقك وهو يشاركها في ديسكورد، والرسم يطلع عنده على الشاشة.</p>
+  <button class="role" id="pickHost"><b>أنا اللي أشارك شاشتي</b><span>أعطي صديقي رمز، والرسم حقه يطلع على شاشتي</span></button>
+  <button class="role" id="pickDrawer"><b>أنا اللي أرسم</b><span>أدخل رمز صديقي وأرسم فوق البث</span></button>
+</section>
+
+<!-- المستقبل: صاحب الشاشة -->
+<section id="host" class="hidden">
+  <div class="card">
+    <label>أعطِ صديقك هذا الرمز</label>
+    <div class="code" id="hostCode">······</div>
+    <div class="status"><span class="dot wait" id="hostDot"></span><span id="hostStatus">جاري التجهيز…</span></div>
+  </div>
+  <div class="card">
+    <label>الشاشة اللي تشاركها في ديسكورد</label>
+    <select id="hostDisplay"></select>
+    <button class="btn sec" id="hostToggle">إخفاء الرسم</button>
+    <button class="btn sec" id="hostClear">مسح الرسم</button>
+  </div>
+  <p class="note">
+    مهم: في ديسكورد شارك <b>الشاشة كاملة (Screen)</b> وليس نافذة برنامج، وإلا ما يطلع الرسم في البث.<br>
+    <kbd>Ctrl+Shift+H</kbd> إخفاء أو إظهار الرسم &nbsp; <kbd>Ctrl+Shift+X</kbd> مسح
+  </p>
+</section>
+
+<!-- الرسام -->
+<section id="drawer" class="hidden">
+  <div class="card" id="joinCard">
+    <label>رمز صديقك</label>
+    <input class="code-in" id="codeIn" maxlength="6" inputmode="numeric" placeholder="000000" autocomplete="off">
+    <button class="btn" id="joinBtn">اتصال</button>
+    <div class="status" style="margin-top:12px"><span class="dot" id="drawDot"></span><span id="drawStatus">غير متصل</span></div>
+  </div>
+  <div class="card">
+    <label>الشاشة اللي فيها بث ديسكورد</label>
+    <select id="drawDisplay"></select>
+    <button class="btn" id="startDraw">ابدأ الرسم</button>
+    <button class="btn sec" id="pickRegion">حدّد إطار البث من جديد</button>
+    <button class="btn sec" id="drawClear">مسح الرسم عند صديقك</button>
+  </div>
+  <p class="note">
+    أول مرة: اسحب مستطيل على <b>صورة البث نفسها</b> في ديسكورد (بدون الحواف السوداء)، وعشان يطلع الرسم في مكانه بالضبط لازم إطار البث ما يتحرك بعدها.<br>
+    <kbd>Ctrl+Shift+D</kbd> تشغيل أو إيقاف الرسم &nbsp; <kbd>Esc</kbd> إيقاف<br>
+    داخل الرسم: <kbd>1</kbd> قلم &nbsp; <kbd>2</kbd> سهم &nbsp; <kbd>3</kbd> دائرة &nbsp; <kbd>4</kbd> تأشير &nbsp; <kbd>C</kbd> مسح
+  </p>
+</section>
+
+<footer>© 2026 SMSM · مفتوح المصدر برخصة MIT</footer>
+
+<script src="node_modules/peerjs/dist/peerjs.min.js"></script>
+<script src="control.js"></script>
+</body>
+</html>
